@@ -148,12 +148,12 @@ class Calculator:
                 weight = constituent.weight if constituent.weight else 0
                 if avg_equity is not None and avg_equity > 0:
                     roe = (total_net_profit / avg_equity) * 100  # 转换为百分比
-                    print(f'{constituent.stock_name} 总利润: {total_net_profit}, 权益: {avg_equity}, ROE: {roe}%')
+                    # print(f'{constituent.stock_name} 总利润: {total_net_profit}, 权益: {avg_equity}, ROE: {roe}%')
                     weighted_roe_sum += roe * weight
 
                     total_weight += weight
                 else:
-                    print(f'{constituent.stock_name} 总利润: {total_net_profit}, 权益: {avg_equity}')
+                    logger.warning(f'{constituent.stock_name} 权益数据不完整')
             
             if total_weight == 0:
                 return None

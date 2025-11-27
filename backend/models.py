@@ -103,6 +103,41 @@ class StockFinancial(db.Model):
     )
 
 
+class StockPredict(db.Model):
+    """股票预测数据"""
+    __tablename__ = 'stock_predict'
+
+    id = db.Column(db.Integer, primary_key=True)
+    stock_code = db.Column(db.String(20), nullable=False, index=True)
+    stock_name = db.Column(db.String(100))
+    predict_date = db.Column(db.Date, nullable=False, index=True)  # 预测期
+    epsp1 = db.Column(db.Float)  # 前一年每股收益
+    epsf1 = db.Column(db.Float)  # 一年后预测每股收益
+    yearf1 = db.Column(db.Integer)  # 一年后年份
+    epsf2 = db.Column(db.Float)  # 两年后预测每股收益
+    yearf2 = db.Column(db.Integer)  # 两年后年份
+    epsf3 = db.Column(db.Float)  # 三年后预测每股收益
+    yearf3 = db.Column(db.Integer)  # 三年后年份
+    
+    __table_args__ = (
+        db.UniqueConstraint('stock_code', 'predict_date', name='uix_stock_predict'),
+    )
+    
+    def to_dict(self):
+        return {
+            'stock_code': self.stock_code,
+            'stock_name': self.stock_name,
+            'predict_date': self.predict_date.strftime('%Y-%m-%d'),
+            'epsp1': self.epsp1,
+            'epsf1': self.epsf1,
+            'yearf1': self.yearf1,
+            'epsf2': self.epsf2,
+            'yearf2': self.yearf2,
+            'epsf3': self.epsf3,
+            'yearf3': self.yearf3
+        }
+
+
 class BondYield(db.Model):
     """国债收益率表"""
     __tablename__ = 'bond_yields'

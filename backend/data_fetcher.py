@@ -2,7 +2,7 @@ import akshare as ak
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
-from models import db, Index, IndexHistory, IndexConstituent, StockFinancial, BondYield
+from models import db, Index, IndexHistory, IndexConstituent, StockFinancial, BondYield, StockPredict
 import time
 import random
 import logging
@@ -490,3 +490,71 @@ class DataFetcher:
         except Exception as e:
             logger.error(f"获取最新财务数据失败: {str(e)}")
             return False
+
+
+    @retry_on_failure(max_retries=10, min_delay=3, max_delay=10)
+    def _fetch_predict_data(self):
+        """内部方法：获取预测数据（带重试）"""
+        df = ak.stock_profit_forecast_em()
+        if df.empty:
+            raise Exception("盈利预测返回空数据")
+        return df
+
+    def fetch_predict(self):
+        try:
+            df = self._fetch_predict_data()
+            if df is False or df is None:
+                logger.error("盈利预测数据获取失败")
+                return False
+
+            predict_date = datetime.now().date()
+            columns = df.columns.tolist()
+            records = []
+            seen_codes = set()
+            for _, row in df.iterrows():
+                stock_code = str(row.get('代码', '')).strip()
+                if not stock_code or stock_code in seen_codes:
+                    continue
+                seen_codes.add(stock_code)
+
+                # 检查是否已存在
+                existing = StockPredict.query.filter_by(
+                    stock_code=stock_code,
+                    predict_date=predict_date
+                ).first()
+                
+                if existing:
+                    existing.stock_name = str(row.get('名称', '')).strip()
+                    existing.epsp1 = float(row.get(columns[-4], 0)) if pd.notna(row.get(columns[-4])) else None
+                    existing.epsf1 = float(row.get(columns[-3], 0)) if pd.notna(row.get(columns[-3])) else None
+                    existing.yearf1 = int(columns[-3].split('预测')[0].strip())
+                    existing.epsf2 = float(row.get(columns[-2], 0)) if pd.notna(row.get(columns[-2])) else None
+                    existing.yearf2 = int(columns[-2].split('预测')[0].strip())
+                    existing.epsf3 = float(row.get(columns[-1], 0)) if pd.notna(row.get(columns[-1])) else None
+                    existing.yearf3 = int(columns[-1].split('预测')[0].strip())
+                else:
+                    record = StockPredict(
+                       stock_name = str(row.get('名称', '')).strip(),
+                       stock_code = stock_code,
+                       predict_date = predict_date,
+                       epsp1 = float(row.get(columns[-4], 0)) if pd.notna(row.get(columns[-4])) else None,
+                       epsf1 = float(row.get(columns[-3], 0)) if pd.notna(row.get(columns[-3])) else None,
+                       yearf1 = int(columns[-3].split('预测')[0].strip()),
+                       epsf2 = float(row.get(columns[-2], 0)) if pd.notna(row.get(columns[-2])) else None,
+                       yearf2 = int(columns[-2].split('预测')[0].strip()),
+                       epsf3 = float(row.get(columns[-1], 0)) if pd.notna(row.get(columns[-1])) else None,
+                       yearf3 = int(columns[-1].split('预测')[0].strip())
+                    )
+                    records.append(record)
+
+            if records:
+                db.session.bulk_save_objects(records)
+            db.session.commit()
+            logger.info(f"盈利预测数据入库成功，共 {len(records)} 条")
+
+            self._random_delay()
+            return True
+
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"获取盈利预测数据失败，{str(e)}")

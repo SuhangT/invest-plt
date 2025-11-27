@@ -289,6 +289,11 @@ def refresh_data():
             # 刷新财务数据
             logger.info("开始刷新财务数据...")
             fetcher.fetch_latest_financials()
+
+        if refresh_type in ['all', 'predict', 'financials']:
+            # 刷新盈利预测数据
+            logger.info("开始刷新盈利预测数据...")
+            fetcher.fetch_predict()
         
         if refresh_type in ['all', 'calculate']:
             # 重新计算
@@ -336,8 +341,12 @@ def init_data():
         logger.info("4. 获取财务数据...")
         fetcher.fetch_latest_financials()
         
-        # 5. 计算近10年历史股债性价比
-        logger.info("5. 计算近10年历史股债性价比...")
+        # 5. 获取盈利预测数据
+        logger.info("5. 获取盈利预测数据...")
+        fetcher.fetch_predict()
+        
+        # 6. 计算近10年历史股债性价比
+        logger.info("6. 计算近10年历史股债性价比...")
         calculator.calculate_historical_stock_bond_ratio()
         
         # 标记为已初始化
