@@ -7,17 +7,40 @@ from scheduler import init_scheduler
 from datetime import datetime, timedelta
 import logging
 import os
+from dotenv import load_dotenv
 
-logging.basicConfig(level=logging.INFO)
+# 加载环境变量
+load_dotenv()
+
+# 配置日志
+log_level = os.getenv('LOG_LEVEL', 'INFO')
+log_file = os.getenv('LOG_FILE', 'logs/app.log')
+
+# 确保日志目录存在
+os.makedirs(os.path.dirname(log_file) if os.path.dirname(log_file) else 'logs', exist_ok=True)
+
+logging.basicConfig(
+    level=getattr(logging, log_level),
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler(log_file),
+        logging.StreamHandler()
+    ]
+)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-CORS(app)
+
+# CORS配置
+cors_origins = os.getenv('CORS_ORIGINS', '*')
+CORS(app, origins=cors_origins if cors_origins != '*' else '*')
 
 # 配置
 basedir = os.path.abspath(os.path.dirname(__file__))
-app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(basedir, "invest.db")}'
+database_url = os.getenv('DATABASE_URL', f'sqlite:///{os.path.join(basedir, "invest.db")}')
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
 
 # 初始化数据库
 db.init_app(app)
@@ -420,4 +443,10 @@ if __name__ == '__main__':
         # 初始化定时任务
         init_scheduler(app, calculator, fetcher)
     
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # 从环境变量获取配置
+    host = os.getenv('API_HOST', '0.0.0.0')
+    port = int(os.getenv('API_PORT', 5000))
+    debug = os.getenv('FLASK_ENV', 'production') != 'production'
+    
+    logger.info(f"Starting server on {host}:{port} (debug={debug})")
+    app.run(debug=debug, host=host, port=port)

@@ -130,13 +130,61 @@ ROE权重 = 1.0 + (ROE - 10) × 0.1
 
 ## 🚀 快速开始
 
-### 前置要求
+### 部署方式选择
 
+本项目支持两种部署方式：
+
+#### 🐳 Docker部署（推荐生产环境）
+- ✅ **一键部署**，无需配置环境
+- ✅ **跨平台**，支持Linux/Windows/Mac
+- ✅ **易于维护**，自动化运维
+- ✅ **隔离环境**，不影响系统
+- 📘 [Docker快速部署](QUICK_START.md) | [完整部署指南](DOCKER_DEPLOYMENT.md)
+
+#### 💻 本地开发（推荐开发环境）
+- ✅ **快速调试**，实时热更新
+- ✅ **灵活开发**，方便修改代码
+- 📘 继续阅读下方本地开发指南
+
+---
+
+### 🐳 Docker部署（生产环境）
+
+**前置要求**：
+- Ubuntu 20.04+ 服务器
+- Docker 20.10+
+- Docker Compose 1.29+
+
+**快速部署**：
+```bash
+# 1. 克隆项目
+git clone <your-repository-url> invest-plt
+cd invest-plt
+
+# 2. 配置环境变量
+cp .env.example .env.production
+nano .env.production  # 修改SECRET_KEY
+
+# 3. 一键部署
+chmod +x deploy.sh
+./deploy.sh
+
+# 4. 访问系统
+# http://YOUR_SERVER_IP
+```
+
+详细步骤请参考：[Docker快速部署指南](QUICK_START.md)
+
+---
+
+### 💻 本地开发部署
+
+**前置要求**：
 - Python 3.8 或更高版本
 - Node.js 16 或更高版本
 - pip 和 npm
 
-### Windows 一键启动
+#### Windows 一键启动
 
 ```bash
 # 双击运行启动脚本
